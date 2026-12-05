@@ -31,15 +31,14 @@ const blue=mat(0x0756c9,.35),gold=mat(0xffb52e,.38),roadMat=mat(0x303844,.78),wh
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x78c4e9,1));ground.rotation.x=-Math.PI/2;ground.position.y=-15;ground.receiveShadow=true;scene.add(ground);
 function cloud(x,y,z,s=1){const g=new THREE.Group();for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.78}));m.position.set((i-2)*.8,Math.sin(i*1.4)*.22,Math.cos(i)*.15);m.scale.set(1.05,.65,.7);g.add(m)}g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g)}
 cloud(-22,20,-30,3);cloud(22,26,-55,4);cloud(38,15,20,2.4);cloud(-42,10,35,2.7);
-// Caminho central com descida longa, duas curvas inclinadas e trecho em S.
+// Circuito contínuo de arena: reta de largada, curva ampla, hairpin e reta de chegada.
 const points=[
- new THREE.Vector3(-13,19,-34),new THREE.Vector3(-5,18,-29),new THREE.Vector3(8,16,-25),
- new THREE.Vector3(17,13,-17),new THREE.Vector3(18,10,-5),new THREE.Vector3(12,7,5),
- new THREE.Vector3(-2,4,9),new THREE.Vector3(-15,1,14),new THREE.Vector3(-19,-2,25),
- new THREE.Vector3(-13,-5,36),new THREE.Vector3(0,-8,39),new THREE.Vector3(14,-10,34),
- new THREE.Vector3(19,-12,22),new THREE.Vector3(12,-14,11),new THREE.Vector3(-2,-16,7),
- new THREE.Vector3(-14,-18,13),new THREE.Vector3(-18,-20,26),new THREE.Vector3(-9,-22,40),
- new THREE.Vector3(5,-24,47),new THREE.Vector3(18,-26,43),new THREE.Vector3(23,-28,31)
+ new THREE.Vector3(-24,13,-34),new THREE.Vector3(-10,13,-34),new THREE.Vector3(8,12,-34),new THREE.Vector3(24,11,-31),
+ new THREE.Vector3(34,10,-22),new THREE.Vector3(37,9,-8),new THREE.Vector3(32,8,5),new THREE.Vector3(20,7,12),
+ new THREE.Vector3(4,6,13),new THREE.Vector3(-12,5,12),new THREE.Vector3(-27,4,15),
+ new THREE.Vector3(-37,3,25),new THREE.Vector3(-38,2,39),new THREE.Vector3(-29,1,49),new THREE.Vector3(-14,0,52),
+ new THREE.Vector3(4,-1,49),new THREE.Vector3(20,-2,43),new THREE.Vector3(29,-3,32),new THREE.Vector3(29,-4,19),
+ new THREE.Vector3(20,-5,9),new THREE.Vector3(5,-6,5),new THREE.Vector3(-11,-7,5),new THREE.Vector3(-24,-8,0)
 ];
 const curve=new THREE.CatmullRomCurve3(points,false,'catmullrom',.45);const N=700;
 function frameAt(t){const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();let side=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,1,0)).normalize();if(side.length()<.01)side.set(1,0,0);let up=new THREE.Vector3().crossVectors(side,tan).normalize();return {p,tan,side,up}}
@@ -47,10 +46,18 @@ function frameAt(t){const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normal
 const verts=[],uv=[],idx=[];const half=4.25;
 for(let i=0;i<=N;i++){const t=i/N,{p,side,up}=frameAt(t);const banking=Math.sin(t*Math.PI*10)*.10 + (t>.12&&t<.29?.22:0)+(t>.58&&t<.78?-.24:0);const bankUp=up.clone().addScaledVector(side,banking).normalize();for(let j=0;j<=12;j++){const u=j/12*2-1;const v=p.clone().addScaledVector(side,u*half).addScaledVector(bankUp,0.0);verts.push(v.x,v.y,v.z);uv.push(j/12,t)}}
 for(let i=0;i<N;i++)for(let j=0;j<12;j++){const a=i*13+j,b=a+13;idx.push(a,a+1,b,a+1,b+1,b)}
-const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;road.castShadow=true;scene.add(road);\n// Faixas de pista e acostamentos claros para dar leitura de autódromo.\nfunction roadLine(u,material,radius){const pts=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);pts.push(f.p.clone().addScaledVector(f.side,u*half).addScaledVector(f.up,.035))}const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),N,radius,8,false),material);line.receiveShadow=true;scene.add(line)}\nroadLine(-.88,curbMat,.075);roadLine(.88,curbMat,.075);\n// Faixa tracejada central.\nfor(let i=0;i<45;i++){const t=.035+i*.021;const f=frameAt(t);const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.045,1.05),white);dash.position.copy(f.p).addScaledVector(f.up,.055);dash.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),f.tan);scene.add(dash)}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;road.castShadow=true;scene.add(road);
+// Faixas de pista e acostamentos claros para dar leitura de autódromo.
+function roadLine(u,material,radius){const pts=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);pts.push(f.p.clone().addScaledVector(f.side,u*half).addScaledVector(f.up,.035))}const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),N,radius,8,false),material);line.receiveShadow=true;scene.add(line)}
+roadLine(-.88,curbMat,.075);roadLine(.88,curbMat,.075);
+// Faixa tracejada central.
+for(let i=0;i<45;i++){const t=.035+i*.021;const f=frameAt(t);const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.045,1.05),white);dash.position.copy(f.p).addScaledVector(f.up,.055);dash.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),f.tan);scene.add(dash)}
 // Bordas laterais contínuas
 function makeRail(sign,material,offset=.18,radius=.22){const arr=[];for(let i=0;i<=N;i++){const {p,side,up}=frameAt(i/N);arr.push(p.clone().addScaledVector(side,sign*(half+offset)).addScaledVector(up,.18))}const c=new THREE.CatmullRomCurve3(arr);const m=new THREE.Mesh(new THREE.TubeGeometry(c,N, radius,8,false),material);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
-makeRail(-1,railPink,.12,.30);makeRail(1,railPink,.12,.30);\n// Rodapés laterais contínuos, altos o bastante para conter as bolinhas.\nfunction wall(sign){const positions=[],indices=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);const base=f.p.clone().addScaledVector(f.side,sign*(half-.05));const top=base.clone().addScaledVector(f.up,1.05);positions.push(base.x,base.y,base.z,top.x,top.y,top.z)}for(let i=0;i<N;i++){const a=i*2,b=a+2; if(sign<0)indices.push(a,b,a+1,b,b+1,a+1);else indices.push(a,a+1,b,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x343d4b,roughness:.5,side:THREE.DoubleSide}));m.castShadow=true;m.receiveShadow=true;scene.add(m)}\nwall(-1);wall(1);
+makeRail(-1,railPink,.12,.30);makeRail(1,railPink,.12,.30);
+// Rodapés laterais contínuos, altos o bastante para conter as bolinhas.
+function wall(sign){const positions=[],indices=[];for(let i=0;i<=N;i++){const f=frameAt(i/N);const base=f.p.clone().addScaledVector(f.side,sign*(half-.05));const top=base.clone().addScaledVector(f.up,1.05);positions.push(base.x,base.y,base.z,top.x,top.y,top.z)}for(let i=0;i<N;i++){const a=i*2,b=a+2; if(sign<0)indices.push(a,b,a+1,b,b+1,a+1);else indices.push(a,a+1,b,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x343d4b,roughness:.5,side:THREE.DoubleSide}));m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+wall(-1);wall(1);
 // Pilares sustentam os segmentos elevados
 for(let i=0;i<=18;i++){const t=.08+i*.047,{p}=frameAt(t);if(p.y> -15){const h=p.y+15;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,h,10),white);pole.position.set(p.x,-15+h/2,p.z);pole.castShadow=true;scene.add(pole);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.25,12),dark);foot.position.set(p.x,-14.85,p.z);scene.add(foot)}}
 // Pórtico de largada
