@@ -5,30 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Marble Rush 3D — Descida Celeste</title>
 <style>
-  :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bd0f5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
-  #hud{position:fixed;inset:0;z-index:20;pointer-events:none;color:white;text-shadow:0 2px 5px #18334c}
-  .pill{position:absolute;top:14px;left:14px;background:#18344de8;border:1px solid #ffffff55;border-radius:999px;padding:10px 15px;font-weight:800;box-shadow:0 5px 18px #18344c44}
-  #title{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:.08em;font-size:clamp(12px,3vw,18px);white-space:nowrap;background:#18344dbb;padding:9px 15px;border-radius:999px}
+  :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071225;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none;color:white;text-shadow:0 2px 8px #020817}
+  .pill{position:absolute;top:14px;left:14px;background:#10243bea;border:1px solid #42c8ff99;border-radius:999px;padding:10px 15px;font-weight:900;box-shadow:0 5px 22px #0008}
+  #title{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-weight:1000;letter-spacing:.08em;font-size:clamp(12px,3vw,18px);white-space:nowrap;background:#10243beF;border:1px solid #35bfff;padding:10px 16px;border-radius:999px;box-shadow:0 0 20px #0879ee66}
   #bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:9px;align-items:center;pointer-events:auto}
-  button{position:relative;z-index:30;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;border-radius:999px;background:#0879ee;color:white;font-size:15px;font-weight:800;padding:12px 18px;box-shadow:0 4px 0 #0753a9;cursor:pointer}button.secondary{background:#173951;box-shadow:0 4px 0 #102638}#hint{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);background:#18344dbb;border-radius:12px;padding:7px 11px;font-size:12px;white-space:nowrap}
+  button{position:relative;z-index:30;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid #77d9ff;border-radius:22px;background:linear-gradient(180deg,#10b9ff,#0754d8);color:white;font-size:14px;font-weight:900;padding:14px 17px;box-shadow:0 5px 0 #06377e,0 0 20px #0879ee66;cursor:pointer}button.secondary{background:linear-gradient(180deg,#183c61,#0a1e36);border-color:#4e8cb8;box-shadow:0 5px 0 #061426}#hint{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);background:#18344dbb;border-radius:12px;padding:7px 11px;font-size:12px;white-space:nowrap}
   #loading{position:absolute;inset:0;display:grid;place-items:center;background:#8bd0f5;color:#173951;font-weight:900;font-size:20px}
 </style>
 </head>
 <body>
-<div id="hud"><div class="pill" id="counter">20 BOLINHAS</div><div id="title">MUNDO 1 · DESCIDA CELESTE</div><div id="hint">Arraste para girar a câmera · pinça para zoom</div><div id="bottom"><button id="start">▶ INICIAR CORRIDA</button><button class="secondary" id="reset">REINICIAR</button><button class="secondary" id="view">CÂMERA</button></div></div>
+<div id="hud"><div class="pill" id="counter">20 BOLINHAS</div><div id="title">MARBLE RUSH 3D · DESCIDA CELESTE</div><div id="hint">Arraste para girar a câmera · pinça para zoom</div><div id="bottom"><button id="start">▶ INICIAR CORRIDA</button><button class="secondary" id="reset">REINICIAR</button><button class="secondary" id="view">CÂMERA</button></div></div>
 <div id="loading">Preparando a pista 3D…</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const loading=document.querySelector('#loading');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd0f5);scene.fog=new THREE.Fog(0x8bd0f5,90,260);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x071225);scene.fog=new THREE.Fog(0x071225,105,280);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xeaf8ff,0x52718a,2.0));const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.position.set(-25,55,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x9fcfff,0x18213a,1.5));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-25,55,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);const arenaGlow=new THREE.PointLight(0x8b36ff,90,150);arenaGlow.position.set(0,28,0);scene.add(arenaGlow);const cyanGlow=new THREE.PointLight(0x08aaff,65,120);cyanGlow.position.set(-28,16,15);scene.add(cyanGlow);
 const mat=(color,roughness=.55,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const blue=mat(0x0756c9,.35),gold=mat(0xffb52e,.38),roadMat=mat(0xe8eef1,.82),white=mat(0xffffff,.5),dark=mat(0x263b50,.65),green=mat(0x42a7a0,.4);
+const blue=mat(0x151e3b,.28,.25),gold=mat(0xffb52e,.38),roadMat=mat(0x7d8795,.72,.12),white=mat(0xffffff,.35),dark=mat(0x111a2c,.65),green=mat(0x12b8aa,.4);const neon=new THREE.MeshStandardMaterial({color:0xff38df,emissive:0xff12c8,emissiveIntensity:2.1,roughness:.25});const laneMat=new THREE.MeshStandardMaterial({color:0xf6fbff,emissive:0x8aaaff,emissiveIntensity:.35});
 // Plataforma e cenário
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x78c4e9,1));ground.rotation.x=-Math.PI/2;ground.position.y=-15;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x101a30,1));ground.rotation.x=-Math.PI/2;ground.position.y=-15;ground.receiveShadow=true;scene.add(ground);
 function cloud(x,y,z,s=1){const g=new THREE.Group();for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.78}));m.position.set((i-2)*.8,Math.sin(i*1.4)*.22,Math.cos(i)*.15);m.scale.set(1.05,.65,.7);g.add(m)}g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g)}
 cloud(-22,20,-30,3);cloud(22,26,-55,4);cloud(38,15,20,2.4);cloud(-42,10,35,2.7);
 // Caminho central com descida longa, duas curvas inclinadas e trecho em S.
@@ -50,7 +50,15 @@ for(let i=0;i<N;i++)for(let j=0;j<12;j++){const a=i*13+j,b=a+13;idx.push(a,b,a+1
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;road.castShadow=true;scene.add(road);
 // Bordas laterais contínuas
 function makeRail(sign,material,offset=.18,radius=.22){const arr=[];for(let i=0;i<=N;i++){const {p,side,up}=frameAt(i/N);arr.push(p.clone().addScaledVector(side,sign*(half+offset)).addScaledVector(up,.18))}const c=new THREE.CatmullRomCurve3(arr);const m=new THREE.Mesh(new THREE.TubeGeometry(c,N, radius,8,false),material);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
-makeRail(-1,blue,.12,.25);makeRail(1,blue,.12,.25);makeRail(-1,gold,.34,.09);makeRail(1,gold,.34,.09);
+makeRail(-1,neon,.12,.19);makeRail(1,neon,.12,.19);makeRail(-1,blue,.34,.10);makeRail(1,blue,.34,.10);
+// Faixas brancas de pista, distribuídas ao longo do traçado.
+for(let k=0;k<58;k++){const t=.035+k*.0165,{p,tan,side,up}=frameAt(t);const mark=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,1.05),laneMat);mark.position.copy(p).addScaledVector(up,.055);mark.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tan);scene.add(mark)}
+// Cones e barreiras em trechos de slalom; são obstáculos de corrida, não decoração plana.
+const coneMat=new THREE.MeshStandardMaterial({color:0xff7a19,roughness:.4});const coneWhite=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5});
+function addCone(t,offset){const f=frameAt(t),g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.36,.42,.12,18),gold);base.position.y=.06;g.add(base);const body=new THREE.Mesh(new THREE.CylinderGeometry(.06,.28,.72,18),coneMat);body.position.y=.46;g.add(body);const band=new THREE.Mesh(new THREE.CylinderGeometry(.145,.205,.13,18),coneWhite);band.position.y=.48;g.add(band);g.position.copy(f.p).addScaledVector(f.side,offset).addScaledVector(f.up,.02);scene.add(g);return {t,offset,radius:.48,mesh:g}}
+const cones=[];[[.29,-1.55],[.31,.95],[.34,-.8],[.36,1.5],[.39,-1.45],[.42,.7],[.45,-.25],[.49,1.55],[.52,-1.4]].forEach(v=>cones.push(addCone(v[0],v[1])));
+function addBarrier(t,offset){const f=frameAt(t);const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,.42),green);b.position.copy(f.p).addScaledVector(f.side,offset).addScaledVector(f.up,.32);b.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),f.tan);scene.add(b);return {t,offset,radius:1.05,mesh:b}}
+const barriers=[addBarrier(.57,-1.45),addBarrier(.61,1.35)];
 // Pilares sustentam os segmentos elevados
 for(let i=0;i<=18;i++){const t=.08+i*.047,{p}=frameAt(t);if(p.y> -15){const h=p.y+15;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,h,10),white);pole.position.set(p.x,-15+h/2,p.z);pole.castShadow=true;scene.add(pole);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.25,12),dark);foot.position.set(p.x,-14.85,p.z);scene.add(foot)}}
 // Pórtico de largada
@@ -65,9 +73,9 @@ const colors=[0xff453a,0x16b8ad,0xffc928,0x3478ff,0xa45be8,0x42c879,0xff8b35,0xf
 const marbles=[];const sphereGeo=new THREE.SphereGeometry(.48,24,18);
 for(let i=0;i<20;i++){const material=new THREE.MeshStandardMaterial({color:colors[i],roughness:.22,metalness:.12});const mesh=new THREE.Mesh(sphereGeo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const stripeMesh=new THREE.Mesh(new THREE.TorusGeometry(.482,.035,8,32),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25}));stripeMesh.rotation.x=Math.PI/2;mesh.add(stripeMesh);marbles.push({mesh,t:0,vel:0,offset:(i%5-2)*.42,lateralVel:0,delay:Math.floor(i/5)*.018,done:false,finishedAt:null})}
 let running=false,elapsed=0,camMode=0;const counter=document.querySelector('#counter');
-function reset(){running=false;elapsed=0;marbles.forEach((b,i)=>{b.t=.012+Math.floor(i/5)*.001;b.vel=0;b.lateralVel=0;b.offset=(i%5-2)*.42;b.done=false;b.finishedAt=null;b.delay=Math.floor(i/5)*.018;const f=frameAt(b.t);b.mesh.position.copy(f.p).addScaledVector(f.side,b.offset).addScaledVector(f.up,.52+Math.floor(i/5)*.12);b.mesh.visible=true});counter.textContent='20 BOLINHAS';}
+function reset(){running=false;elapsed=0;marbles.forEach((b,i)=>{b.t=.018+Math.floor(i/5)*.026;b.vel=0;b.lateralVel=0;b.offset=(i%5-2)*.88;b.done=false;b.finishedAt=null;b.delay=Math.floor(i/5)*.018;const f=frameAt(b.t);b.mesh.position.copy(f.p).addScaledVector(f.side,b.offset).addScaledVector(f.up,.52);b.mesh.visible=true});counter.textContent='20 BOLINHAS';}
 reset();
-function start(){if(marbles.every(b=>b.done))reset();running=true;elapsed=0;counter.textContent='CORRIDA INICIADA!';}
+function start(){if(running)return;if(marbles.every(b=>b.done))reset();running=true;elapsed=0;accumulator=0;counter.textContent='CORRIDA · 20/20';}
 const startButton=document.querySelector('#start');
 startButton.addEventListener('click',start);
 startButton.addEventListener('pointerup',e=>{e.preventDefault();start();});
@@ -92,6 +100,8 @@ function physicsStep(dt){
     b.offset+=b.lateralVel*dt;
     if(b.offset>PHYSICS.trackLimit){b.offset=PHYSICS.trackLimit;b.lateralVel=-Math.abs(b.lateralVel)*PHYSICS.restitution}
     if(b.offset< -PHYSICS.trackLimit){b.offset=-PHYSICS.trackLimit;b.lateralVel=Math.abs(b.lateralVel)*PHYSICS.restitution}
+    // Obstáculos desviam a bolinha por contato lateral e reduzem sua velocidade.
+    for(const ob of [...cones,...barriers]){const gap=(b.t-ob.t)*curve.getLength();const lateral=b.offset-ob.offset;const d=Math.hypot(gap,lateral);if(d<ob.radius+.42&&d>.001){const push=(ob.radius+.42-d);b.lateralVel+=(lateral>=0?1:-1)*Math.min(7,push*13)*dt;b.vel*=Math.max(.88,1-1.4*dt)}}
     b.t+=b.vel*dt/curve.getLength();
     if(b.t>=.985){b.t=.985;b.done=true;b.finishedAt=elapsed;b.vel=0;b.lateralVel=0}
   }
