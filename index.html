@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Marble Rush 3D — Descida Celeste</title>
+<style>
+  :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bd0f5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+  #hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #18334c}
+  .pill{position:absolute;top:14px;left:14px;background:#18344de8;border:1px solid #ffffff55;border-radius:999px;padding:10px 15px;font-weight:800;box-shadow:0 5px 18px #18344c44}
+  #title{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:.08em;font-size:clamp(12px,3vw,18px);white-space:nowrap;background:#18344dbb;padding:9px 15px;border-radius:999px}
+  #bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:9px;align-items:center;pointer-events:auto}
+  button{border:0;border-radius:999px;background:#0879ee;color:white;font-size:15px;font-weight:800;padding:12px 18px;box-shadow:0 4px 0 #0753a9;cursor:pointer}button.secondary{background:#173951;box-shadow:0 4px 0 #102638}#hint{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);background:#18344dbb;border-radius:12px;padding:7px 11px;font-size:12px;white-space:nowrap}
+  #loading{position:absolute;inset:0;display:grid;place-items:center;background:#8bd0f5;color:#173951;font-weight:900;font-size:20px}
+</style>
+</head>
+<body>
+<div id="hud"><div class="pill" id="counter">20 BOLINHAS</div><div id="title">MUNDO 1 · DESCIDA CELESTE</div><div id="hint">Arraste para girar a câmera · pinça para zoom</div><div id="bottom"><button id="start">▶ INICIAR CORRIDA</button><button class="secondary" id="reset">REINICIAR</button><button class="secondary" id="view">CÂMERA</button></div></div>
+<div id="loading">Preparando a pista 3D…</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const loading=document.querySelector('#loading');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd0f5);scene.fog=new THREE.Fog(0x8bd0f5,90,260);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf8ff,0x52718a,2.0));const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.position.set(-25,55,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,roughness=.55,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const blue=mat(0x0756c9,.35),gold=mat(0xffb52e,.38),roadMat=mat(0xe8eef1,.82),white=mat(0xffffff,.5),dark=mat(0x263b50,.65),green=mat(0x42a7a0,.4);
+// Plataforma e cenário
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x78c4e9,1));ground.rotation.x=-Math.PI/2;ground.position.y=-15;ground.receiveShadow=true;scene.add(ground);
+function cloud(x,y,z,s=1){const g=new THREE.Group();for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.78}));m.position.set((i-2)*.8,Math.sin(i*1.4)*.22,Math.cos(i)*.15);m.scale.set(1.05,.65,.7);g.add(m)}g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g)}
+cloud(-22,20,-30,3);cloud(22,26,-55,4);cloud(38,15,20,2.4);cloud(-42,10,35,2.7);
+// Caminho central com descida longa, duas curvas inclinadas e trecho em S.
+const points=[
+ new THREE.Vector3(-13,19,-34),new THREE.Vector3(-5,18,-29),new THREE.Vector3(8,16,-25),
+ new THREE.Vector3(17,13,-17),new THREE.Vector3(18,10,-5),new THREE.Vector3(12,7,5),
+ new THREE.Vector3(-2,4,9),new THREE.Vector3(-15,1,14),new THREE.Vector3(-19,-2,25),
+ new THREE.Vector3(-13,-5,36),new THREE.Vector3(0,-8,39),new THREE.Vector3(14,-10,34),
+ new THREE.Vector3(19,-12,22),new THREE.Vector3(12,-14,11),new THREE.Vector3(-2,-16,7),
+ new THREE.Vector3(-14,-18,13),new THREE.Vector3(-18,-20,26),new THREE.Vector3(-9,-22,40),
+ new THREE.Vector3(5,-24,47),new THREE.Vector3(18,-26,43),new THREE.Vector3(23,-28,31)
+];
+const curve=new THREE.CatmullRomCurve3(points,false,'catmullrom',.45);const N=700;
+function frameAt(t){const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();let side=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,1,0)).normalize();if(side.length()<.01)side.set(1,0,0);let up=new THREE.Vector3().crossVectors(side,tan).normalize();return {p,tan,side,up}}
+// Faixa da pista com banking variável: a inclinação muda nas curvas.
+const verts=[],uv=[],idx=[];const half=3.0;
+for(let i=0;i<=N;i++){const t=i/N,{p,side,up}=frameAt(t);const banking=Math.sin(t*Math.PI*10)*.10 + (t>.12&&t<.29?.22:0)+(t>.58&&t<.78?-.24:0);const bankUp=up.clone().addScaledVector(side,banking).normalize();for(let j=0;j<=12;j++){const u=j/12*2-1;const v=p.clone().addScaledVector(side,u*half).addScaledVector(bankUp,0.0);verts.push(v.x,v.y,v.z);uv.push(j/12,t)}}
+for(let i=0;i<N;i++)for(let j=0;j<12;j++){const a=i*13+j,b=a+13;idx.push(a,b,a+1,b,b+1,a+1)}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;road.castShadow=true;scene.add(road);
+// Bordas laterais contínuas
+function makeRail(sign,material,offset=.18,radius=.22){const arr=[];for(let i=0;i<=N;i++){const {p,side,up}=frameAt(i/N);arr.push(p.clone().addScaledVector(side,sign*(half+offset)).addScaledVector(up,.18))}const c=new THREE.CatmullRomCurve3(arr);const m=new THREE.Mesh(new THREE.TubeGeometry(c,N, radius,8,false),material);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+makeRail(-1,blue,.12,.25);makeRail(1,blue,.12,.25);makeRail(-1,gold,.34,.09);makeRail(1,gold,.34,.09);
+// Pilares sustentam os segmentos elevados
+for(let i=0;i<=18;i++){const t=.08+i*.047,{p}=frameAt(t);if(p.y> -15){const h=p.y+15;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,h,10),white);pole.position.set(p.x,-15+h/2,p.z);pole.castShadow=true;scene.add(pole);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.25,12),dark);foot.position.set(p.x,-14.85,p.z);scene.add(foot)}}
+// Pórtico de largada
+function arch(t,label,color){const {p,side,up}=frameAt(t);const g=new THREE.Group();const left=p.clone().addScaledVector(side,-2.6),right=p.clone().addScaledVector(side,2.6);for(const q of [left,right]){const post=new THREE.Mesh(new THREE.BoxGeometry(.22,3.1,.22),color);post.position.copy(q).addScaledVector(up,1.55);g.add(post)}const bar=new THREE.Mesh(new THREE.BoxGeometry(5.4,.28,.3),color);bar.position.copy(p).addScaledVector(up,3.1);g.add(bar);scene.add(g)}
+arch(.015,'START',gold);arch(.985,'FINISH',gold);
+// Faixas de largada e chegada
+function stripe(t,color){const {p,side,up}=frameAt(t);const m=new THREE.Mesh(new THREE.BoxGeometry(5.8,.05,.7),color);m.position.copy(p).addScaledVector(up,.05);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),frameAt(t).tan);scene.add(m)}stripe(.025,white);stripe(.97,dark);
+// Elemento móvel decorativo/obstáculo giratório na área intermediária
+const obstacle=new THREE.Group();const obCenter=frameAt(.48).p;obstacle.position.copy(obCenter).y+=.55;const hub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.55,16),gold);hub.rotation.z=Math.PI/2;obstacle.add(hub);for(let i=0;i<3;i++){const arm=new THREE.Mesh(new THREE.BoxGeometry(3.5,.18,.22),blue);arm.rotation.y=i*Math.PI/3;obstacle.add(arm)}scene.add(obstacle);
+// Bolinhas
+const colors=[0xff453a,0x16b8ad,0xffc928,0x3478ff,0xa45be8,0x42c879,0xff8b35,0xf05aa8,0x38bde0,0xe9e9ef,0x9c5b35,0xd6e84b,0x18a1a1,0x7a8cff,0xf36d4e,0x68c6a4,0xc27cff,0xf0b04b,0x5b91d8,0xe45b83];
+const marbles=[];const sphereGeo=new THREE.SphereGeometry(.48,24,18);
+for(let i=0;i<20;i++){const material=new THREE.MeshStandardMaterial({color:colors[i],roughness:.22,metalness:.12});const mesh=new THREE.Mesh(sphereGeo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const stripeMesh=new THREE.Mesh(new THREE.TorusGeometry(.482,.035,8,32),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25}));stripeMesh.rotation.x=Math.PI/2;mesh.add(stripeMesh);marbles.push({mesh,t:0,vel:0,offset:(i%5-2)*.42,delay:Math.floor(i/5)*.018,done:false})}
+let running=false,elapsed=0,camMode=0;const counter=document.querySelector('#counter');
+function reset(){running=false;elapsed=0;marbles.forEach((b,i)=>{b.t=0;b.vel=0;b.done=false;b.delay=Math.floor(i/5)*.018;b.mesh.position.copy(frameAt(.018).p).addScaledVector(frameAt(.018).side,b.offset);b.mesh.position.y+=.7+Math.floor(i/5)*.55;b.mesh.visible=true});counter.textContent='20 BOLINHAS';}
+reset();
+function start(){if(marbles.every(b=>b.done))reset();running=true;elapsed=0}
+document.querySelector('#start').onclick=start;document.querySelector('#reset').onclick=reset;document.querySelector('#view').onclick=()=>{camMode=(camMode+1)%3};
+// Câmera orbitável por toque/mouse
+let drag=false,lastX=0,lastY=0,yaw=.35,pitch=.48,zoom=1;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(.12,Math.min(1.15,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{zoom=Math.max(.55,Math.min(2.2,zoom+e.deltaY*.001))},{passive:true});
+// Atualização: gravidade na tangente da pista, atrito e colisão longitudinal/lateral simplificada entre bolinhas.
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);elapsed+=dt;obstacle.rotation.y+=dt*1.3;
+if(running){for(let i=0;i<marbles.length;i++){const b=marbles[i];if(b.done)continue;if(elapsed<b.delay)continue;const t0=Math.min(.999,b.t+.002),slope=frameAt(t0).tan.y;const accel= Math.max(.8,9.8*(-slope)+1.2);b.vel=Math.min(18,b.vel+accel*dt);b.vel*=Math.pow(.994,dt*60);b.t+=b.vel*dt/curve.getLength();if(b.t>=.985){b.t=.985;b.done=true;b.vel=0}}
+// Colisões entre bolinhas próximas ao longo do mesmo percurso
+for(let i=0;i<marbles.length;i++)for(let j=i+1;j<marbles.length;j++){const a=marbles[i],b=marbles[j];if(Math.abs(a.t-b.t)<.009&&Math.abs(a.offset-b.offset)<.85){if(a.t>b.t){const v=a.vel;a.vel=Math.max(a.vel,b.vel*.82);b.vel=Math.max(0,Math.min(b.vel,v*.72))}else{const v=b.vel;b.vel=Math.max(b.vel,a.vel*.82);a.vel=Math.max(0,Math.min(a.vel,v*.72))}}}
+let finished=marbles.filter(b=>b.done).length;counter.textContent=finished===20?'CHEGADA · 20/20':`${20-finished} NA PISTA · ${finished} CHEGARAM`;if(finished===20)running=false;
+}
+for(const b of marbles){const f=frameAt(Math.max(0,Math.min(.999,b.t)));const sideOffset=b.offset;const target=f.p.clone().addScaledVector(f.side,sideOffset).addScaledVector(f.up,.53);if(!running&&b.t===0)target.y+=.7+Math.floor(marbles.indexOf(b)/5)*.55;b.mesh.position.lerp(target,.28);b.mesh.rotation.x+=dt*b.vel*1.4;b.mesh.rotation.z+=dt*b.vel*.7;}
+const leader=marbles.reduce((a,b)=>b.t>a.t?b:a,marbles[0]);const focus=frameAt(Math.max(.02,leader.t)).p;let desired;
+if(camMode===0){const f=frameAt(Math.max(.02,leader.t));desired=focus.clone().add(new THREE.Vector3(0,9,15)).addScaledVector(f.tan,-13)}else if(camMode===1){desired=new THREE.Vector3(0,48,48);focus.y-=8}else{desired=new THREE.Vector3(34,22,38)}
+const orbitOffset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(zoom*28);if(camMode!==1&&camMode!==2)desired=focus.clone().add(orbitOffset).add(new THREE.Vector3(0,5,0));camera.position.lerp(desired,.045);camera.lookAt(focus);
+renderer.render(scene,camera)}
+animate();loading.remove();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
