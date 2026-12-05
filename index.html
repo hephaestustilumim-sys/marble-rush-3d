@@ -44,13 +44,17 @@ const points=[
 const curve=new THREE.CatmullRomCurve3(points,false,'catmullrom',.45);const N=700;
 function frameAt(t){const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();let side=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,1,0)).normalize();if(side.length()<.01)side.set(1,0,0);let up=new THREE.Vector3().crossVectors(side,tan).normalize();return {p,tan,side,up}}
 // Faixa da pista com banking variável: a inclinação muda nas curvas.
-const verts=[],uv=[],idx=[];const half=3.0;
+const verts=[],uv=[],idx=[];const half=4.2;
 for(let i=0;i<=N;i++){const t=i/N,{p,side,up}=frameAt(t);const banking=Math.sin(t*Math.PI*10)*.10 + (t>.12&&t<.29?.22:0)+(t>.58&&t<.78?-.24:0);const bankUp=up.clone().addScaledVector(side,banking).normalize();for(let j=0;j<=12;j++){const u=j/12*2-1;const v=p.clone().addScaledVector(side,u*half).addScaledVector(bankUp,0.0);verts.push(v.x,v.y,v.z);uv.push(j/12,t)}}
 for(let i=0;i<N;i++)for(let j=0;j<12;j++){const a=i*13+j,b=a+13;idx.push(a,b,a+1,b,b+1,a+1)}
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;road.castShadow=true;scene.add(road);
 // Bordas laterais contínuas
 function makeRail(sign,material,offset=.18,radius=.22){const arr=[];for(let i=0;i<=N;i++){const {p,side,up}=frameAt(i/N);arr.push(p.clone().addScaledVector(side,sign*(half+offset)).addScaledVector(up,.18))}const c=new THREE.CatmullRomCurve3(arr);const m=new THREE.Mesh(new THREE.TubeGeometry(c,N, radius,8,false),material);m.castShadow=true;m.receiveShadow=true;scene.add(m)}
-makeRail(-1,neon,.12,.19);makeRail(1,neon,.12,.19);makeRail(-1,blue,.34,.10);makeRail(1,blue,.34,.10);
+// Laterais altas e contínuas: a pista ganha corpo, parede de contenção e acabamento.
+const underside=new THREE.Mesh(geo.clone(),mat(0x263246,.62,.08));underside.position.y=-.28;underside.receiveShadow=true;scene.add(underside);
+makeRail(-1,blue,.12,.34);makeRail(1,blue,.12,.34);
+makeRail(-1,neon,-.02,.075);makeRail(1,neon,-.02,.075);
+makeRail(-1,blue,.48,.13);makeRail(1,blue,.48,.13);
 // Faixas brancas de pista, distribuídas ao longo do traçado.
 for(let k=0;k<58;k++){const t=.035+k*.0165,{p,tan,side,up}=frameAt(t);const mark=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,1.05),laneMat);mark.position.copy(p).addScaledVector(up,.055);mark.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tan);scene.add(mark)}
 // Cones e barreiras em trechos de slalom; são obstáculos de corrida, não decoração plana.
@@ -72,7 +76,7 @@ const obstacle=new THREE.Group();const obCenter=frameAt(.48).p;obstacle.position
 const colors=[0xff453a,0x16b8ad,0xffc928,0x3478ff,0xa45be8,0x42c879,0xff8b35,0xf05aa8,0x38bde0,0xe9e9ef,0x9c5b35,0xd6e84b,0x18a1a1,0x7a8cff,0xf36d4e,0x68c6a4,0xc27cff,0xf0b04b,0x5b91d8,0xe45b83];
 const marbles=[];const sphereGeo=new THREE.SphereGeometry(.48,24,18);
 for(let i=0;i<20;i++){const material=new THREE.MeshStandardMaterial({color:colors[i],roughness:.22,metalness:.12});const mesh=new THREE.Mesh(sphereGeo,material);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const stripeMesh=new THREE.Mesh(new THREE.TorusGeometry(.482,.035,8,32),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25}));stripeMesh.rotation.x=Math.PI/2;mesh.add(stripeMesh);marbles.push({mesh,t:0,vel:0,offset:(i%5-2)*.42,lateralVel:0,delay:Math.floor(i/5)*.018,done:false,finishedAt:null})}
-let running=false,elapsed=0,camMode=0;const counter=document.querySelector('#counter');
+let running=false,elapsed=0,camMode=1;const counter=document.querySelector('#counter');
 function reset(){running=false;elapsed=0;marbles.forEach((b,i)=>{b.t=.018+Math.floor(i/5)*.026;b.vel=0;b.lateralVel=0;b.offset=(i%5-2)*.88;b.done=false;b.finishedAt=null;b.delay=Math.floor(i/5)*.018;const f=frameAt(b.t);b.mesh.position.copy(f.p).addScaledVector(f.side,b.offset).addScaledVector(f.up,.52);b.mesh.visible=true});counter.textContent='20 BOLINHAS';}
 reset();
 function start(){if(running)return;if(marbles.every(b=>b.done))reset();running=true;elapsed=0;accumulator=0;counter.textContent='CORRIDA · 20/20';}
@@ -88,7 +92,7 @@ document.querySelector('#view').addEventListener('click',()=>{camMode=(camMode+1
 let drag=false,lastX=0,lastY=0,yaw=.35,pitch=.48,zoom=1;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(.12,Math.min(1.15,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{zoom=Math.max(.55,Math.min(2.2,zoom+e.deltaY*.001))},{passive:true});
 // Motor físico v1: integração em passos fixos, gravidade projetada na pista,
  // atrito, limites laterais e colisões 3D com impulso e separação de esferas.
-const PHYSICS={gravity:9.81,rollingDrag:.16,lateralDrag:1.8,restitution:.34,maxSpeed:19,radius:.48,trackLimit:2.34};
+const PHYSICS={gravity:9.81,rollingDrag:.16,lateralDrag:1.8,restitution:.34,maxSpeed:19,radius:.48,trackLimit:3.55};
 let accumulator=0;const FIXED_DT=1/120;
 function physicsStep(dt){
   for(const b of marbles){
@@ -133,8 +137,8 @@ if(running){accumulator+=dt;while(accumulator>=FIXED_DT){physicsStep(FIXED_DT);a
 const finished=marbles.filter(b=>b.done).length;counter.textContent=finished===20?'CHEGADA · 20/20':`${20-finished} NA PISTA · ${finished} CHEGARAM`;if(finished===20)running=false;
 }
 for(const b of marbles){const f=frameAt(Math.max(0,Math.min(.999,b.t)));const target=f.p.clone().addScaledVector(f.side,b.offset).addScaledVector(f.up,PHYSICS.radius);b.mesh.position.lerp(target,.65);b.mesh.rotation.x+=dt*b.vel/PHYSICS.radius;b.mesh.rotation.z+=dt*b.lateralVel/PHYSICS.radius;}
-const leader=marbles.reduce((a,b)=>b.t>a.t?b:a,marbles[0]);const focus=frameAt(Math.max(.02,leader.t)).p;let desired;
-if(camMode===0){const f=frameAt(Math.max(.02,leader.t));desired=focus.clone().add(new THREE.Vector3(0,9,15)).addScaledVector(f.tan,-13)}else if(camMode===1){desired=new THREE.Vector3(0,48,48);focus.y-=8}else{desired=new THREE.Vector3(34,22,38)}
+const leader=marbles.reduce((a,b)=>b.t>a.t?b:a,marbles[0]);const focus=camMode===1?curve.getPointAt(.5):frameAt(Math.max(.02,leader.t)).p;let desired;
+if(camMode===0){const f=frameAt(Math.max(.02,leader.t));desired=focus.clone().add(new THREE.Vector3(0,9,15)).addScaledVector(f.tan,-13)}else if(camMode===1){desired=new THREE.Vector3(0,72,92);focus.y-=8}else{desired=new THREE.Vector3(34,22,38)}
 const orbitOffset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(zoom*28);if(camMode!==1&&camMode!==2)desired=focus.clone().add(orbitOffset).add(new THREE.Vector3(0,5,0));camera.position.lerp(desired,.045);camera.lookAt(focus);
 renderer.render(scene,camera)}
 animate();loading.remove();
